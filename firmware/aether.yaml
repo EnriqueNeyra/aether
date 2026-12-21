@@ -52,7 +52,9 @@ esphome:
       - zinggjm/GxEPD2@^1.6.4
       - adafruit/Adafruit GFX Library@^1.12.3
       - adafruit/Adafruit BusIO@^1.15.0
-      - ricmoo/QRCode@^0.0.1
+      # The QR library ESPHome's own qr_code component uses (Nayuki's
+      # qrcodegen, MIT). ricmoo/QRCode no longer compiles as C23.
+      - wjtje/qr-code-generator-library@^1.7.0
 
 esp32:
   board: esp32-c3-devkitm-1

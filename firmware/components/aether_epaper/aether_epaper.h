@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
-#include <qrcode.h>
+#include <qrcodegen.h>
 
 // ESPHome includes
 #include "esphome/core/application.h"
@@ -406,21 +406,32 @@ namespace aether
     inline void draw_info_qr_card(int x, int y, const char *target,
                                   int scale, int padding)
     {
-      static constexpr uint8_t QR_VERSION = 3;
-      QRCode qr;
-      uint8_t data[qrcode_getBufferSize(QR_VERSION)];
-      qrcode_initText(&qr, data, QR_VERSION, 0, target);
+      // Version 3 (29x29 modules) is fixed: the info layouts size their
+      // cards for it. The ECC level is boosted when the text leaves room.
+      static constexpr int QR_VERSION = 3;
+      static constexpr int QR_SIZE = QR_VERSION * 4 + 17;
+      uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(QR_VERSION)];
+      uint8_t scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(QR_VERSION)];
+      const bool encoded = qrcodegen_encodeText(target, scratch, qr, qrcodegen_Ecc_LOW,
+                                                QR_VERSION, QR_VERSION,
+                                                qrcodegen_Mask_AUTO, true);
 
-      const int box_size = padding * 2 + qr.size * scale;
+      const int box_size = padding * 2 + QR_SIZE * scale;
 
       display.fillRect(x, y, box_size, box_size, GxEPD_WHITE);
       display.drawRect(x, y, box_size, box_size, GxEPD_BLACK);
 
-      for (uint8_t row = 0; row < qr.size; ++row)
+      if (!encoded)
       {
-        for (uint8_t col = 0; col < qr.size; ++col)
+        ESP_LOGW(EPD_TAG, "QR text too long for version %d: %s", QR_VERSION, target);
+        return;
+      }
+
+      for (int row = 0; row < QR_SIZE; ++row)
+      {
+        for (int col = 0; col < QR_SIZE; ++col)
         {
-          if (!qrcode_getModule(&qr, col, row))
+          if (!qrcodegen_getModule(qr, col, row))
             continue;
           display.fillRect(x + padding + col * scale,
                            y + padding + row * scale,
