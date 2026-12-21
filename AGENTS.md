@@ -71,7 +71,7 @@ hardware/
 - HTTP OTA update support (no ESPHome network OTA in release builds; see OTA / Update Path)
 - the native API with keyless encryption (`api: encryption:` with no key; a client such as Home Assistant provisions one)
 - the persisted temperature unit preference
-- the ESP32 build toolchain, selected by the `toolchain` substitution (see ESPHome Version Policy below)
+- ESPHome's native `esp-idf` build toolchain (see ESPHome Version Policy below)
 
 ### Sensor Update and Render Flow
 
@@ -223,29 +223,23 @@ esphome config aether.yaml
 esphome compile aether.yaml
 ```
 
-To try the native ESP-IDF toolchain without editing the YAML:
-
-```bash
-esphome -s toolchain esp-idf compile aether.yaml
-```
-
 To flash a development build over Wi-Fi, use the dev config. The device must already run a dev build; release builds only accept USB or the official update:
 
 ```bash
 esphome run aether-dev.yaml --device <device-ip>
 ```
 
-Build output lands in `.esphome/build/aether/.pioenvs/aether/` (platformio) or `.esphome/build/aether/build/` (esp-idf); `release.yml` searches for `firmware.factory.bin` / `firmware.ota.bin` in either.
+Build output lands in `.esphome/build/aether/build/`. `release.yml` searches the whole build tree for `firmware.factory.bin` / `firmware.ota.bin`, so it also handles the PlatformIO layout (`.pioenvs/aether/`).
 
 ### ESPHome Version Policy
 
 This project tracks the **latest ESPHome release**. `release.yml` installs the newest ESPHome on every release, so a new ESPHome version can break `main` with no repo change.
 
-- `build.yml` compiles every PR, and runs weekly, against the latest stable ESPHome. Its "Release config (ESPHome stable)" job builds exactly what `release.yml` builds; make it the required status check on `main`. Two early-warning jobs report failures as annotations without failing the check: "esp-idf toolchain (ESPHome stable)" and "Release config (ESPHome beta)". The beta job pins the newest pre-release of ESPHome only, not of its dependencies.
+- `build.yml` compiles every PR, and runs weekly, against the latest stable ESPHome. Its "Release config (ESPHome stable)" job builds exactly what `release.yml` builds; make it the required status check on `main`. An early-warning job, "Release config (ESPHome beta)", reports failures as annotations without failing the check. It pins the newest pre-release of ESPHome only, not of its dependencies.
 - GitHub disables scheduled workflows after 60 days without repository activity. If the weekly run stops, re-enable it in the Actions tab.
 - Treat ESPHome deprecation warnings as must-fix. They name the release that removes the feature, and `build.yml` surfaces them as annotations and in the job summary.
-- Build locally with the newest ESPHome before changing firmware. The PlatformIO toolchain needs Python 3.10-3.14; ESPHome itself supports 3.12-3.14.
-- Toolchain migration: ESPHome removes `toolchain: platformio` in 2027.2.0. On ESPHome 2026.10.0 the esp-idf toolchain fails: Adafruit GFX's `library.properties` dependency on Adafruit BusIO isn't resolved. The fix (esphome/esphome#21317) is milestoned for 2026.10.1, and this project builds with esp-idf on ESPHome `dev` with that fix. Once the esp-idf CI job is green on a stable release, set the `toolchain` substitution default in `aether.yaml` to `esp-idf`, and drop `platformio_options.lib_ldf_mode`; the native toolchain ignores it and warns. The gating job then builds esp-idf automatically. Point the early-warning job at `platformio`, or drop it.
+- Build locally with the newest ESPHome before changing firmware. ESPHome supports Python 3.12-3.14.
+- Toolchain: `aether.yaml` sets `esp32: toolchain: esp-idf`, ESPHome's native build, which still reads the libraries in `esphome.platformio_options.lib_deps`. The PlatformIO toolchain is deprecated and ESPHome removes it in 2027.2.0. It also needs `lib_ldf_mode: deep+` for Adafruit GFX to find Adafruit BusIO, which the esp-idf toolchain ignores with a warning, so the YAML no longer sets it.
 
 ## Codebase Conventions
 

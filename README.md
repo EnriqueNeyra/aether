@@ -124,7 +124,7 @@ _Note: The flashing page in `www/` is built around **ESP Web Tools / Web Serial*
 
 ### Firmware development
 
-If you are working on the ESPHome firmware, use the **latest ESPHome release**. Releases are built with it, and CI checks every PR against it. The default PlatformIO toolchain needs Python 3.12–3.14:
+If you are working on the ESPHome firmware, use the **latest ESPHome release**. Releases are built with it, and CI checks every PR against it. ESPHome needs Python 3.12–3.14:
 
 ```sh
 pip install --upgrade esphome
@@ -139,8 +139,6 @@ esphome run aether.yaml
 ```
 
 Release firmware can't be flashed over Wi-Fi. To iterate over Wi-Fi, flash `aether-dev.yaml` over USB once, then use `esphome run aether-dev.yaml --device <device-ip>`.
-
-To try ESPHome's native ESP-IDF toolchain (the default once `toolchain: platformio` is removed in ESPHome 2027.2.0), pass `-s toolchain esp-idf`, e.g. `esphome -s toolchain esp-idf compile aether.yaml`.
 
 ## Using Aether
 
