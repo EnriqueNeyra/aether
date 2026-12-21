@@ -1,6 +1,6 @@
 {
   "name": "syntropylabs.aether",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "home_assistant_domain": "esphome",
   "builds": [
     {

@@ -1,5 +1,5 @@
 substitutions:
-  fw_version: "1.0.15"
+  fw_version: "1.0.16"
 
 esphome:
   name: aether
