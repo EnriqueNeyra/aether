@@ -51,9 +51,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // ESP Web Tools needs Web Serial, which only desktop Chromium browsers ship.
-  // Feature-detect it rather than sniffing the user agent (iPadOS reports as
-  // a Mac, and desktop Firefox/Safari lack it too).
-  if (!('serial' in navigator)) {
+  // ESP Web Tools needs Web Serial, or WebUSB (Chrome on Android). Use the
+  // same feature test it does rather than sniffing the user agent (iPadOS
+  // reports as a Mac, and Safari has neither).
+  if (!('serial' in navigator || 'usb' in navigator)) {
     document.getElementById('mobile-warning').style.display = 'block';
   }
