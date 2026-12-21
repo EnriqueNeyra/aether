@@ -135,7 +135,9 @@ Requests are served on the ESP-IDF httpd task, not the main loop:
 
 - Handlers never change entities directly. Selects, update installs and checks go through `this->defer(...)`, as ESPHome's own `web_server` does.
 - `/api/state` reads update and unit status from a snapshot that `loop()` refreshes under a mutex. Sensor floats are read directly.
-- `/api/*` requests with an `Origin` that doesn't match `Host` get `400` (`forbidden_origin`), the same rule ESPHome's `web_server` uses. Errors use 400 rather than 403/405 because ESPHome's ESP32 server sends any status other than 200, 204, 400, 401, 404, 409 or 422 as 500.
+- As of ESPHome 2026.12.2, `web_server_base` wraps every handler registered with `add_handler()`, this one included, and answers `403` to any request whose `Origin` doesn't match `Host`, before the handler runs. Requests without an `Origin` (curl, scripts) and same-origin browser requests pass. `aether_web_ui`'s own check on `/api/*` (`400`, `forbidden_origin`, same rule) is now only a fallback; it would matter only if `web_server: allowed_origins` widened ESPHome's check.
+- ESPHome's ESP32 server sends any status other than 200, 204, 400, 401, 403, 404, 409, 422 or 503 as 500, so handlers only use those codes.
+- ESPHome's ESP32 server answers `411` to a POST without `Content-Length`, before any handler runs. Browsers always send it; from a shell, use `curl --data '' http://<device-ip>/api/check_update` rather than `curl -X POST`.
 - `POST /api/perform_update` returns `409` when no update is available, and `/api/state` includes `install_failed` after an install drops back to AVAILABLE.
 - Paths are read with `url_to()` into a stack buffer; `AsyncWebServerRequest::url()` was removed in ESPHome 2026.9.0.
 - The component declares `DEPENDENCIES = ["web_server"]`, because `web_server` is what starts the HTTP listener.
