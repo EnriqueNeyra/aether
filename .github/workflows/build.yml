@@ -27,24 +27,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Gating: exactly what release.yml builds (the YAML's default
-          # toolchain). Make this the required status check on main.
+          # Gating: exactly what release.yml builds. Make this the required
+          # status check on main.
           - name: Release config (ESPHome stable)
             esphome: stable
-            toolchain: ""
             experimental: false
-          # Early warnings: they report problems as annotations without
-          # failing the check.
-          - name: esp-idf toolchain (ESPHome stable)
-            esphome: stable
-            toolchain: esp-idf
-            experimental: true
+          # Early warning: reports problems as annotations without failing
+          # the check.
           - name: Release config (ESPHome beta)
             esphome: beta
-            toolchain: ""
             experimental: true
-    env:
-      TOOLCHAIN_ARGS: ${{ matrix.toolchain && format('-s toolchain {0}', matrix.toolchain) || '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -81,9 +73,8 @@ jobs:
       - name: Validate configuration
         working-directory: firmware
         run: |
-          read -r -a args <<< "${TOOLCHAIN_ARGS}"
-          esphome "${args[@]}" config aether.yaml > /dev/null
-          esphome "${args[@]}" config aether-dev.yaml > /dev/null
+          esphome config aether.yaml > /dev/null
+          esphome config aether-dev.yaml > /dev/null
 
       - name: Compile
         id: compile
@@ -91,8 +82,7 @@ jobs:
         working-directory: firmware
         run: |
           set -o pipefail
-          read -r -a args <<< "${TOOLCHAIN_ARGS}"
-          esphome "${args[@]}" compile aether.yaml 2>&1 | tee build.log
+          esphome compile aether.yaml 2>&1 | tee build.log
 
       - name: Report early-warning failure
         if: steps.compile.outcome == 'failure'
